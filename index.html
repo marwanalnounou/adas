@@ -60,7 +60,8 @@ footer{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid v
  <div id="insbox" hidden><label class="t" for="ins">Which insurance?</label><div class="chips" id="insurers"></div><input type="text" id="ins" class="gap" placeholder="Or type the name" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60"></div></section>
 <section id="s-parts"><h2>Parts repaired or replaced</h2><div class="chips" id="partpick"></div><div id="parts" class="gap"></div>
  <label class="t" for="other">Other parts or notes</label><textarea id="other" maxlength="600" autocapitalize="sentences"></textarea></section>
-<section id="s-equip"><h2>What does the car have?</h2><div class="two" id="equip"></div></section>
+<section id="s-equip"><h2>What does the car have?</h2><div class="two" id="equip"></div>
+ <div id="eqbox" hidden><label class="t" for="eqtext">What else does it have?</label><input type="text" id="eqtext" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="200"></div></section>
 <section id="s-align"><h2>Alignment</h2><div class="two" id="align"></div></section>
 </main>
 <footer><div><p id="msg" role="status"></p>
@@ -78,7 +79,7 @@ const ALIGN=['Needs alignment','Alignment was done','Not needed'];
 const DONE=['Repaired','Replaced / installed'];
 // ----------------------------
 const $=i=>document.getElementById(i),KEY='pickup-draft-v1',SHOPS='pickup-shops-v1';
-const blank=()=>({vin:'',plate:'',noPlate:false,ro:'',last4:'',noRo:false,shop:'',pay:'',ins:'',parts:{},other:'',equip:[],noEquip:false,align:''});
+const blank=()=>({vin:'',plate:'',noPlate:false,ro:'',last4:'',noRo:false,shop:'',pay:'',ins:'',parts:{},other:'',equip:[],eqOther:false,eqText:'',noEquip:false,align:''});
 let S=blank(),tried=false,armed=null,dl=null;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
@@ -96,7 +97,7 @@ function missing(){const m=[];
  if(!S.shop.trim())m.push(['shop','body shop']);
  if(!S.pay)m.push(['pay','who pays']);else if(S.pay==='Insurance'&&!S.ins.trim())m.push(['pay','insurance name']);
  const p=Object.values(S.parts);if(!p.length&&!S.other.trim())m.push(['parts','parts']);else if(p.some(v=>!v))m.push(['parts','repaired or replaced']);
- if(!S.equip.length&&!S.noEquip)m.push(['equip','sensors and cameras']);
+ if(!S.equip.length&&!S.eqOther&&!S.noEquip)m.push(['equip','sensors and cameras']);else if(S.eqOther&&!S.eqText.trim())m.push(['equip','what else the car has']);
  if(!S.align)m.push(['align','alignment']);return m}
 
 function status(){const m=missing(),bad=new Set(m.map(x=>x[0]));
@@ -115,14 +116,15 @@ function draw(){
  $('partpick').innerHTML=PARTS.map(x=>btn(x,x in S.parts,`data-part="${x}"`)).join('');
  $('parts').innerHTML=Object.entries(S.parts).map(([n,v])=>`<div class="part"><strong>${esc(n)}</strong><button type="button" class="quiet" data-drop="${esc(n)}" aria-label="Remove ${esc(n)}">Remove</button><div class="two">${DONE.map(d=>btn(d,v===d,`data-of="${esc(n)}" data-done="${d}"`)).join('')}</div></div>`).join('');
  $('other').value=S.other;
- $('equip').innerHTML=EQUIP.map(x=>btn(x,S.equip.includes(x),`data-equip="${x}"`)).join('')+btn('None of these',S.noEquip,'data-noequip style="grid-column:1/-1"');
+ $('equip').innerHTML=EQUIP.map(x=>btn(x,S.equip.includes(x),`data-equip="${x}"`)).join('')+btn('Other',S.eqOther,'data-eqother')+btn('None of these',S.noEquip,'data-noequip');
+ $('eqbox').hidden=!S.eqOther;$('eqtext').value=S.eqText;
  $('align').innerHTML=ALIGN.map((x,i)=>btn(x,S.align===x,`data-align="${x}"${i===2?' style="grid-column:1/-1"':''}`)).join('');
  status()}
 const changed=()=>{$('after').hidden=true;$('send').hidden=false;armed=null;if(!tried)$('msg').textContent='';save()};
 
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.lib)return $('lib-'+d.lib).click();
- const sel=['noplate','shop','pay','ins','part','equip','noequip','align','drop'].find(k=>k in d)||(d.done&&'done');
+ const sel=['noplate','shop','pay','ins','part','equip','eqother','noequip','align','drop'].find(k=>k in d)||(d.done&&'done');
  if('noplate'in d){S.noPlate=!S.noPlate;if(S.noPlate)S.plate=''}
  else if(b.id==='noro')S.noRo=!S.noRo;
  else if(d.shop)S.shop=d.shop;
@@ -132,18 +134,21 @@ document.querySelector('main').addEventListener('click',e=>{const b=e.target.clo
  else if(d.drop)delete S.parts[d.drop];
  else if(d.done)S.parts[d.of]=d.done;
  else if(d.equip){S.noEquip=false;S.equip=S.equip.includes(d.equip)?S.equip.filter(x=>x!==d.equip):[...S.equip,d.equip]}
- else if('noequip'in d){S.noEquip=!S.noEquip;if(S.noEquip)S.equip=[]}
+ else if('noequip'in d){S.noEquip=!S.noEquip;if(S.noEquip){S.equip=[];S.eqOther=false;S.eqText=''}}
+ else if('eqother'in d){S.eqOther=!S.eqOther;if(S.eqOther)S.noEquip=false}
  else if(d.align)S.align=S.align===d.align?'':d.align;
  else return;
  changed();draw();
  if(b.id==='noro')$('ro').focus();
+ else if('eqother'in d&&S.eqOther)$('eqtext').focus();
  else if(sel){const sameKey=[...document.querySelectorAll(`[data-${sel}]`)].find(x=>x.dataset[sel]===d[sel]&&x.dataset.of===d.of);sameKey?.focus({preventScroll:true})}
 });
 $('ro').addEventListener('input',e=>{if(S.noRo){S.last4=e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)}else S.ro=e.target.value;changed();status()});
 $('shop').addEventListener('input',e=>{S.shop=e.target.value;changed();shopList();status()});
 $('ins').addEventListener('input',e=>{S.ins=e.target.value;changed();for(const b of $('insurers').children)b.setAttribute('aria-pressed',b.dataset.ins===S.ins);status()});
+$('eqtext').addEventListener('input',e=>{S.eqText=e.target.value;changed();status()});
 $('other').addEventListener('input',e=>{S.other=e.target.value;changed();status()});
-for(const i of['ro','shop','ins'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+for(const i of['ro','shop','ins','eqtext'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 
 // Photos are turned upright and shrunk so the PDF stays small enough for a group chat
 $('shots').addEventListener('change',async e=>{const k=e.target.dataset.photo,f=e.target.files?.[0];if(!f)return;
@@ -174,7 +179,7 @@ function pdf(){
  const un=Object.keys(S.parts).filter(k=>!S.parts[k]);if(un.length)row('Other parts',un.join(', ')+' (repaired or replaced not given)');
  if(S.other.trim())row('Parts / notes',S.other);
  if(!Object.keys(S.parts).length&&!S.other.trim())row('Parts','');
- const known=S.noEquip||S.equip.length;row('Car has',known?EQUIP.map(x=>`${x}: ${S.equip.includes(x)?'Yes':'No'}`).join('\n'):'');
+ const known=S.noEquip||S.equip.length||S.eqOther;row('Car has',known?EQUIP.map(x=>`${x}: ${S.equip.includes(x)?'Yes':'No'}`).join('\n')+(S.eqOther?`\nOther: ${S.eqText.trim()||'not given'}`:''):'');
  row('Alignment',S.align,1);
  if(H-M-y<250){doc.addPage();y=M+14}
  const pw=(CW-16)/2,top=y+22,ph=H-M-top;

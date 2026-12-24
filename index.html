@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Vehicle pickup sheet</title>
+<meta name="claude:search" content="A phone form a driver fills in when picking up a car from a body shop: VIN and plate photos, RO number, shop, who pays, parts, sensors and cameras, and alignment. It turns the answers into a one-page PDF to send to a group chat. Large black and yellow tap buttons. Also a vehicle check-in or intake form.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pickup"><meta name="theme-color" content="#ffd21f">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#141516,#f4f4f2);--soft:light-dark(#5b5f63,#a9adb1);--fill:light-dark(#f0f0ee,#232527);--line:light-dark(#85898d,#74797e);--pick:#ffd21f;--bad:light-dark(#b3200e,#ff8d7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+header{background:var(--pick);color:#141516;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px}
+header div,main,footer>div{max-width:620px;margin:auto}
+header div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:26px;line-height:1.1;margin:0}
+main{padding:4px 16px 190px}
+section{padding:20px 0 4px;scroll-margin-top:8px}
+h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+button,input,textarea,.shot{font:inherit;color:inherit;border-radius:10px}
+button{min-height:50px;padding:10px 14px;border:2px solid transparent;background:var(--fill);font-weight:600;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--pick);color:#141516;border-color:#141516}
+input[type=text],textarea{display:block;width:100%;min-height:52px;padding:12px 14px;border:2px solid var(--line);background:var(--bg)}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+label.t{display:block;font-weight:600;margin:12px 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:46px;padding:8px 14px}
+.gap{margin-top:10px}
+.quiet{background:none;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px;font-weight:500}
+.shot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:4/3;background:var(--fill);border:2px dashed var(--line);font-weight:600;text-align:center;cursor:pointer;overflow:hidden}
+.shot svg{width:38px;height:38px}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot b{position:absolute;inset:auto 0 0;background:#141516;color:#fff;padding:7px;font-size:15px}
+.file{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-visible+.shot{outline:3px solid #2b7de9;outline-offset:2px}
+.part{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.part strong{overflow-wrap:anywhere}
+.part .two{grid-column:1/-1;gap:8px}
+.miss h2::after{content:" (still needed)";color:var(--bad);font-size:16px}
+footer{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.go{width:100%;min-height:58px;font-size:19px;background:light-dark(#141516,#ffd21f);color:light-dark(#fff,#141516)}
+#msg{margin:0 0 8px;font-size:15px}#msg:empty{display:none}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div><h1>Vehicle pickup</h1><button id="clear" style="background:#141516;color:#fff;min-height:44px">Clear</button></div></header>
+<main>
+<section id="s-photos"><h2>Photos</h2><div class="two" id="shots"></div></section>
+<section id="s-ro"><h2>Shop RO number</h2>
+ <input type="text" id="ro" aria-label="Shop RO number" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="30">
+ <button id="noro" class="gap" aria-pressed="false" style="width:100%">No RO, use last 4 of VIN</button></section>
+<section id="s-shop"><h2>Body shop</h2>
+ <input type="text" id="shop" aria-label="Body shop name" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="80">
+ <div class="chips gap" id="shops"></div></section>
+<section id="s-pay"><h2>Who pays</h2><div class="two" id="pay"></div>
+ <div id="insbox" hidden><label class="t" for="ins">Which insurance?</label><div class="chips" id="insurers"></div><input type="text" id="ins" class="gap" placeholder="Or type the name" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60"></div></section>
+<section id="s-parts"><h2>Parts repaired or replaced</h2><div class="chips" id="partpick"></div><div id="parts" class="gap"></div>
+ <label class="t" for="other">Other parts or notes</label><textarea id="other" maxlength="600" autocapitalize="sentences"></textarea></section>
+<section id="s-equip"><h2>What does the car have?</h2><div class="two" id="equip"></div></section>
+<section id="s-align"><h2>Alignment</h2><div class="two" id="align"></div></section>
+</main>
+<footer><div><p id="msg" role="status"></p>
+ <div class="two" id="after" hidden style="margin-bottom:8px"><button id="again">Send again</button><button id="next">Start next car</button></div>
+ <button id="anyway" class="quiet" hidden style="width:100%">Send without these</button>
+ <button id="send" class="go">Send PDF</button></div></footer>
+<script src="jspdf.umd.min.js"></script>
+<script>{
+// ---- Lists you can edit ----
+const PAY=['Insurance','Customer pay','Shop pay'];
+const INSURERS=['Allstate','CSAA','Farmers','GEICO','Progressive','State Farm'];
+const PARTS=['Front bumper','Rear bumper','Windshield','Grille','Headlight','Fender','Hood','Door','Mirror','Quarter panel','Trunk / liftgate','Radar','Front camera','Rear camera','Parking sensor','Suspension'];
+const EQUIP=['Parking sensors','360 camera','Front camera','Rear camera'];
+const ALIGN=['Needs alignment','Alignment was done','Not needed'];
+const DONE=['Repaired','Replaced / installed'];
+// ----------------------------
+const $=i=>document.getElementById(i),KEY='pickup-draft-v1',SHOPS='pickup-shops-v1';
+const blank=()=>({vin:'',plate:'',noPlate:false,ro:'',last4:'',noRo:false,shop:'',pay:'',ins:'',parts:{},other:'',equip:[],noEquip:false,align:''});
+let S=blank(),tried=false,armed=null,dl=null;
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const btn=(label,on,data)=>`<button type="button" aria-pressed="${!!on}" ${data}>${esc(label)}</button>`;
+const save=()=>{if(!put(KEY,S))put(KEY,{...S,vin:'',plate:''});window.claude?.hot?.snapshot(()=>S)};
+
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>';
+const shot=(k,name)=>`<div><input class="file" type="file" accept="image/*" capture="environment" id="cam-${k}" data-photo="${k}" aria-label="Take ${name} photo"><label class="shot" for="cam-${k}">${S[k]?`<img src="${S[k]}" alt="${name} photo"><b>Retake ${name}</b>`:CAM+name}</label>
+<input class="file" type="file" accept="image/*" id="lib-${k}" data-photo="${k}" tabindex="-1" aria-hidden="true"><button type="button" class="quiet" data-lib="${k}">From my photos</button>${k==='plate'?btn('No plate',S.noPlate,'data-noplate style="width:100%"'):''}</div>`;
+
+function missing(){const m=[];
+ if(!S.vin)m.push(['photos','VIN photo']);if(!S.plate&&!S.noPlate)m.push(['photos','plate photo']);
+ if(S.noRo?!/^[A-Z0-9]{4}$/.test(S.last4):!S.ro.trim())m.push(['ro',S.noRo?'last 4 of VIN':'RO number']);
+ if(!S.shop.trim())m.push(['shop','body shop']);
+ if(!S.pay)m.push(['pay','who pays']);else if(S.pay==='Insurance'&&!S.ins.trim())m.push(['pay','insurance name']);
+ const p=Object.values(S.parts);if(!p.length&&!S.other.trim())m.push(['parts','parts']);else if(p.some(v=>!v))m.push(['parts','repaired or replaced']);
+ if(!S.equip.length&&!S.noEquip)m.push(['equip','sensors and cameras']);
+ if(!S.align)m.push(['align','alignment']);return m}
+
+function status(){const m=missing(),bad=new Set(m.map(x=>x[0]));
+ for(const s of document.querySelectorAll('section'))s.classList.toggle('miss',tried&&bad.has(s.id.slice(2)));
+ $('anyway').hidden=!(tried&&m.length);if(tried&&!armed)$('msg').textContent=m.length?'Still needed: '+m.map(x=>x[1]).join(', ')+'.':'';}
+function shopList(){const q=S.shop.trim().toLowerCase();
+ $('shops').innerHTML=get(SHOPS,[]).filter(n=>n.toLowerCase()!==q&&n.toLowerCase().includes(q)).slice(0,6).map(n=>btn(n,false,`data-shop="${esc(n)}"`)).join('')}
+function draw(){
+ $('shots').innerHTML=shot('vin','VIN')+shot('plate','License plate');
+ const r=$('ro');r.value=S.noRo?S.last4:S.ro;r.maxLength=S.noRo?4:30;r.placeholder=S.noRo?'Last 4 of the VIN':'';r.setAttribute('aria-label',S.noRo?'Last 4 of the VIN':'Shop RO number');
+ $('noro').setAttribute('aria-pressed',S.noRo);
+ $('shop').value=S.shop;shopList();
+ $('pay').innerHTML=PAY.map((x,i)=>btn(x,S.pay===x,`data-pay="${x}"${i?'':' style="grid-column:1/-1"'}`)).join('');
+ $('insbox').hidden=S.pay!=='Insurance';$('ins').value=S.ins;
+ $('insurers').innerHTML=INSURERS.map(x=>btn(x,S.ins===x,`data-ins="${x}"`)).join('');
+ $('partpick').innerHTML=PARTS.map(x=>btn(x,x in S.parts,`data-part="${x}"`)).join('');
+ $('parts').innerHTML=Object.entries(S.parts).map(([n,v])=>`<div class="part"><strong>${esc(n)}</strong><button type="button" class="quiet" data-drop="${esc(n)}" aria-label="Remove ${esc(n)}">Remove</button><div class="two">${DONE.map(d=>btn(d,v===d,`data-of="${esc(n)}" data-done="${d}"`)).join('')}</div></div>`).join('');
+ $('other').value=S.other;
+ $('equip').innerHTML=EQUIP.map(x=>btn(x,S.equip.includes(x),`data-equip="${x}"`)).join('')+btn('None of these',S.noEquip,'data-noequip style="grid-column:1/-1"');
+ $('align').innerHTML=ALIGN.map((x,i)=>btn(x,S.align===x,`data-align="${x}"${i===2?' style="grid-column:1/-1"':''}`)).join('');
+ status()}
+const changed=()=>{$('after').hidden=true;$('send').hidden=false;armed=null;if(!tried)$('msg').textContent='';save()};
+
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.lib)return $('lib-'+d.lib).click();
+ const sel=['noplate','shop','pay','ins','part','equip','noequip','align','drop'].find(k=>k in d)||(d.done&&'done');
+ if('noplate'in d){S.noPlate=!S.noPlate;if(S.noPlate)S.plate=''}
+ else if(b.id==='noro')S.noRo=!S.noRo;
+ else if(d.shop)S.shop=d.shop;
+ else if(d.pay)S.pay=S.pay===d.pay?'':d.pay;
+ else if(d.ins)S.ins=S.ins===d.ins?'':d.ins;
+ else if(d.part){if(d.part in S.parts)delete S.parts[d.part];else S.parts[d.part]=''}
+ else if(d.drop)delete S.parts[d.drop];
+ else if(d.done)S.parts[d.of]=d.done;
+ else if(d.equip){S.noEquip=false;S.equip=S.equip.includes(d.equip)?S.equip.filter(x=>x!==d.equip):[...S.equip,d.equip]}
+ else if('noequip'in d){S.noEquip=!S.noEquip;if(S.noEquip)S.equip=[]}
+ else if(d.align)S.align=S.align===d.align?'':d.align;
+ else return;
+ changed();draw();
+ if(b.id==='noro')$('ro').focus();
+ else if(sel){const sameKey=[...document.querySelectorAll(`[data-${sel}]`)].find(x=>x.dataset[sel]===d[sel]&&x.dataset.of===d.of);sameKey?.focus({preventScroll:true})}
+});
+$('ro').addEventListener('input',e=>{if(S.noRo){S.last4=e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)}else S.ro=e.target.value;changed();status()});
+$('shop').addEventListener('input',e=>{S.shop=e.target.value;changed();shopList();status()});
+$('ins').addEventListener('input',e=>{S.ins=e.target.value;changed();for(const b of $('insurers').children)b.setAttribute('aria-pressed',b.dataset.ins===S.ins);status()});
+$('other').addEventListener('input',e=>{S.other=e.target.value;changed();status()});
+for(const i of['ro','shop','ins'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+// Photos are turned upright and shrunk so the PDF stays small enough for a group chat
+$('shots').addEventListener('change',async e=>{const k=e.target.dataset.photo,f=e.target.files?.[0];if(!f)return;
+ const u=URL.createObjectURL(f),owner=S;
+ try{const im=new Image();im.src=u;await im.decode();const r=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  if(owner!==S)return;S[k]=c.toDataURL('image/jpeg',.82);if(k==='plate')S.noPlate=false;changed();draw()}
+ catch{$('msg').textContent='That photo could not be opened. Take it again or pick a JPEG.'}
+ finally{URL.revokeObjectURL(u)}});
+
+// ---- PDF ----
+const plain=s=>String(s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/[^\n\x20-\x7e\xa0-\xff]/g,'').trim();
+const roText=()=>S.noRo?`No RO - VIN last 4: ${S.last4||'not given'}`:`RO ${plain(S.ro)||'not given'}`;
+function pdf(){
+ const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter',compress:true}),W=612,H=792,M=40,CW=W-2*M,now=new Date(),NG='Not given';
+ const font=(b,s)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(s)};
+ doc.setProperties({title:'Vehicle pickup '+roText()});
+ doc.setFillColor(255,210,31);doc.rect(0,0,W,84,'F');doc.setTextColor(20);
+ font(1,12);doc.text('Vehicle pickup',M,30);font(0,11);doc.text(now.toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}),W-M,30,{align:'right'});
+ let s=26;font(1,s);while(doc.getTextWidth(roText())>CW&&s>12)font(1,--s);doc.text(roText(),M,64);
+ let y=108;
+ const row=(name,val,strong)=>{font(strong,12.5);const L=doc.splitTextToSize(plain(val)||NG,CW-130),h=L.length*16+10;
+  if(y+h>H-M){doc.addPage();y=M+14}
+  font(1,12.5);doc.text(name,M,y);font(strong,12.5);L.forEach((l,i)=>doc.text(l,M+130,y+i*16));doc.setDrawColor(200);doc.line(M,y+h-13,W-M,y+h-13);y+=h+5};
+ row('Body shop',S.shop,1);
+ row('Payment',S.pay==='Insurance'?`Insurance: ${S.ins.trim()||'name not given'}`:S.pay);
+ for(const d of DONE){const n=Object.keys(S.parts).filter(k=>S.parts[k]===d);if(n.length)row(d,n.join(', '))}
+ const un=Object.keys(S.parts).filter(k=>!S.parts[k]);if(un.length)row('Other parts',un.join(', ')+' (repaired or replaced not given)');
+ if(S.other.trim())row('Parts / notes',S.other);
+ if(!Object.keys(S.parts).length&&!S.other.trim())row('Parts','');
+ const known=S.noEquip||S.equip.length;row('Car has',known?EQUIP.map(x=>`${x}: ${S.equip.includes(x)?'Yes':'No'}`).join('\n'):'');
+ row('Alignment',S.align,1);
+ if(H-M-y<250){doc.addPage();y=M+14}
+ const pw=(CW-16)/2,top=y+22,ph=H-M-top;
+ [['VIN',S.vin,NG],['License plate',S.plate,S.noPlate?'No plate on the car':NG]].forEach(([n,src,none],i)=>{const x=M+i*(pw+16);
+  font(1,12.5);doc.text(n,x,y+10);
+  if(src){const p=doc.getImageProperties(src),r=Math.min(pw/p.width,ph/p.height);doc.addImage(src,'JPEG',x,top,p.width*r,p.height*r,undefined,'NONE')}
+  else{font(0,12.5);doc.text(none,x,top+14)}});
+ const slug=t=>plain(t).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+ const id=S.noRo?`VIN-${slug(S.last4)||'none'}`:`RO-${slug(S.ro)||'none'}`;
+ return new File([doc.output('blob')],['Pickup',id,slug(S.shop)].filter(Boolean).join('_')+'.pdf',{type:'application/pdf'})}
+
+async function store(f){
+ const d=await dl?.catch?.(()=>null);
+ if(d){await d.save({filename:f.name,data:f});return}
+ if(window.claude)throw Error('no save');
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function send(force){
+ tried=true;armed=null;const m=missing();status();
+ if(m.length&&!force){$('s-'+m[0][0]).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+ let f;try{f=pdf()}catch(e){console.error(e);$('msg').textContent='The PDF could not be made. Reload the page and try again; your answers are kept.';return}
+ armed=1;let shared=false;
+ // The share sheet must open straight from the tap, so nothing is awaited before this
+ if(navigator.canShare?.({files:[f]})){
+  try{await navigator.share({files:[f]});shared=true}
+  catch(e){if(e.name==='AbortError'){$('msg').textContent='Not sent. Tap Send PDF to try again.';return}}}
+ if(!shared)try{await store(f)}catch{$('msg').textContent='This view cannot save or share the PDF. Open the page in Safari or Chrome.';return}
+ const n=S.shop.trim();if(n)put(SHOPS,[n,...get(SHOPS,[]).filter(x=>x.toLowerCase()!==n.toLowerCase())].slice(0,40));
+ $('msg').textContent=shared?'PDF handed to your app. Check that it shows in the group chat.':'PDF saved. Open it, tap Share and pick the group chat.';
+ $('after').hidden=false;$('send').hidden=true;$('anyway').hidden=true}
+const reset=()=>{S=blank();tried=false;changed();draw();scrollTo(0,0)};
+$('send').onclick=()=>send(false);$('anyway').onclick=()=>send(true);$('again').onclick=()=>send(true);$('next').onclick=reset;
+let sure=0;$('clear').onclick=()=>{if(sure){clearTimeout(sure);sure=0;$('clear').textContent='Clear';reset()}else{$('clear').textContent='Tap again to clear';sure=setTimeout(()=>{sure=0;$('clear').textContent='Clear'},3000)}};
+const start=d=>{S={...blank(),...(d&&d.parts?d:get(KEY,{}))};if(S.pay&&!PAY.includes(S.pay))S.pay='';draw()};
+start(window.claude?.hot?.data);window.claude?.hot?.ready?.(d=>{if(d&&d.parts)start(d)});
+dl=window.claude?.use?.('downloads');
+}</script></body></html>
